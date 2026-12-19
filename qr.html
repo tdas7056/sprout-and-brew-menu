@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Printable QR Poster — Sprout &amp; Brew Café</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+</head>
+<body>
+  <div class="qr-page">
+    <div class="qr-topbar no-print">
+      <a class="back-link" href="index.html">← Back to Menu</a>
+      <span style="font-size:0.8rem;color:var(--muted);font-weight:600;">Print-ready table &amp; counter card</span>
+    </div>
+
+    <div class="qr-layout">
+      <!-- Controls Panel -->
+      <section class="qr-panel no-print">
+        <h1>QR Poster Generator</h1>
+        <p>
+          Once you upload this folder online (Netlify / Vercel / GitHub Pages), paste your live menu link below to generate a scannable QR card for your tables or counter.
+        </p>
+
+        <div class="field">
+          <label for="menuUrlInput">Menu Website URL</label>
+          <input id="menuUrlInput" type="url" placeholder="https://sproutandbrew.netlify.app/" />
+        </div>
+
+        <div class="field">
+          <label for="tableLabelInput">Table / Location Label (Optional)</label>
+          <input id="tableLabelInput" type="text" placeholder="e.g. Table 1, Window Seat, Counter" maxlength="30" />
+        </div>
+
+        <div class="field">
+          <label for="ctaInput">Bottom Helper Text</label>
+          <input id="ctaInput" type="text" value="Browse our menu & order at the counter" maxlength="60" />
+        </div>
+
+        <div class="qr-btn-row">
+          <button id="printBtn" class="btn-primary" type="button">Print Poster</button>
+          <button id="downloadBtn" class="btn-secondary" type="button">Download QR PNG</button>
+        </div>
+
+        <p style="margin-top:16px;margin-bottom:0;font-size:0.76rem;color:var(--muted);">
+          <strong>Tip:</strong> Test scanning the QR code with your phone camera before printing multiple copies.
+        </p>
+      </section>
+
+      <!-- Live Printable Poster Preview -->
+      <section class="qr-poster-card" aria-label="Printable QR poster preview">
+        <div class="poster-badge" aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M32 32V19" stroke="#497A34" stroke-width="3" stroke-linecap="round"/>
+            <path d="M32 23C25 23 20 18 21 12C27 11 32 16 32 23Z" fill="#639C49"/>
+            <path d="M32 20C39 20 44 15 43 9C37 8 32 13 32 20Z" fill="#497A34"/>
+            <path d="M17 31H47V39C47 46.7 40.7 53 33 53H31C23.3 53 17 46.7 17 39V31Z" fill="#6F4728"/>
+            <path d="M47 34H51C53.8 34 56 36.2 56 39C56 41.8 53.8 44 51 44H46.5" stroke="#6F4728" stroke-width="3.5" stroke-linecap="round"/>
+            <ellipse cx="32" cy="31" rx="15" ry="4" fill="#A77344"/>
+            <ellipse cx="32" cy="55.5" rx="20" ry="3.2" fill="#3B2416"/>
+          </svg>
+        </div>
+
+        <h2 class="poster-title">Sprout &amp; Brew Café</h2>
+        <div class="poster-tagline">Make It Yours · Choose your perfect brew</div>
+
+        <div class="poster-qr-frame">
+          <canvas id="qrCanvas" width="220" height="220"></canvas>
+          <div id="qrFallback" style="display:none;width:220px;padding:24px 12px;font-size:0.78rem;color:var(--muted);">
+            Connect to the internet to render the QR code preview.
+          </div>
+        </div>
+
+        <div class="poster-scan">Scan for Menu</div>
+        <div class="poster-note" id="posterNote">Browse our menu &amp; order at the counter</div>
+        <div class="poster-table-pill" id="posterTablePill" style="display:none;"></div>
+        <div class="poster-url" id="posterUrlText"></div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const menuUrlInput = document.getElementById("menuUrlInput");
+      const tableLabelInput = document.getElementById("tableLabelInput");
+      const ctaInput = document.getElementById("ctaInput");
+      const posterNote = document.getElementById("posterNote");
+      const posterTablePill = document.getElementById("posterTablePill");
+      const posterUrlText = document.getElementById("posterUrlText");
+      const canvas = document.getElementById("qrCanvas");
+      const fallback = document.getElementById("qrFallback");
+      const printBtn = document.getElementById("printBtn");
+      const downloadBtn = document.getElementById("downloadBtn");
+
+      // Default to current site URL pointing at index.html
+      const defaultUrl = window.location.href.startsWith("http")
+        ? window.location.href.replace(/qr\.html(\?.*)?(#.*)?$/i, "index.html")
+        : "https://sproutandbrew.netlify.app/";
+      menuUrlInput.value = defaultUrl;
+
+      function drawQR() {
+        const url = menuUrlInput.value.trim() || defaultUrl;
+        const label = tableLabelInput.value.trim();
+        const note = ctaInput.value.trim() || "Browse our menu & order at the counter";
+
+        posterNote.textContent = note;
+        posterUrlText.textContent = url;
+        if (label) {
+          posterTablePill.textContent = label;
+          posterTablePill.style.display = "inline-block";
+        } else {
+          posterTablePill.style.display = "none";
+        }
+
+        if (typeof window.qrcode !== "function") {
+          canvas.style.display = "none";
+          fallback.style.display = "block";
+          return;
+        }
+
+        canvas.style.display = "block";
+        fallback.style.display = "none";
+
+        const qr = window.qrcode(0, "M");
+        qr.addData(url);
+        qr.make();
+
+        const moduleCount = qr.getModuleCount();
+        const size = 240;
+        const margin = 8;
+        const cell = (size - margin * 2) / moduleCount;
+        canvas.width = size;
+        canvas.height = size;
+
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, size, size);
+
+        // Deep espresso QR modules for strong contrast + brand match
+        ctx.fillStyle = "#3B2416";
+        for (let row = 0; row < moduleCount; row++) {
+          for (let col = 0; col < moduleCount; col++) {
+            if (qr.isDark(row, col)) {
+              ctx.fillRect(
+                margin + col * cell,
+                margin + row * cell,
+                Math.ceil(cell),
+                Math.ceil(cell)
+              );
+            }
+          }
+        }
+      }
+
+      menuUrlInput.addEventListener("input", drawQR);
+      tableLabelInput.addEventListener("input", drawQR);
+      ctaInput.addEventListener("input", drawQR);
+
+      printBtn.addEventListener("click", () => window.print());
+
+      downloadBtn.addEventListener("click", () => {
+        if (canvas.style.display === "none") return;
+        const link = document.createElement("a");
+        const suffix = tableLabelInput.value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-");
+        link.download = `sprout-and-brew-qr${suffix ? "-" + suffix : ""}.png`;
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+      });
+
+      drawQR();
+    })();
+  </script>
+</body>
+</html>
